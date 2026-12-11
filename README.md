@@ -94,4 +94,4 @@ tests/            unit tests (GoogleTest)
 
 ## License
 
-Not yet chosen. All rights reserved until a license is added.
+MIT. See [LICENSE](LICENSE).
