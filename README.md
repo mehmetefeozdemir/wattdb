@@ -20,7 +20,7 @@ Early development. What exists today:
 
 - [x] Build setup (CMake, GoogleTest, sanitizers, clang-tidy, CI)
 - [x] Data model: `Point` (timestamp + value)
-- [ ] In-memory table (memtable) for recent points
+- [x] In-memory table (memtable) for recent points
 - [ ] Write-ahead log (WAL) for crash recovery
 - [ ] Compressed on-disk blocks (Gorilla-style timestamp and value compression)
 - [ ] Range queries with min / max / avg and downsampling
@@ -88,7 +88,7 @@ clang-format --dry-run --Werror include/wattdb/*.h tests/*.cpp
 
 ```
 include/wattdb/   public headers
-src/              library sources (added with the memtable)
+src/              library sources
 tests/            unit tests (GoogleTest)
 ```
 

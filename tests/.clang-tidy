@@ -1,0 +1,8 @@
+---
+# Same checks as the project root, with one exception for test code.
+InheritParentConfig: true
+# GoogleTest macros such as EXPECT_THROW expand into hidden try/catch and if
+# blocks, so this check reports very high complexity for simple tests.
+Checks: >
+  -readability-function-cognitive-complexity
+...

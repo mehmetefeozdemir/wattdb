@@ -59,13 +59,13 @@ endfunction()
 # ---------------------------------------------------------------------------
 # Library
 # ---------------------------------------------------------------------------
-# WHY: INTERFACE because the library is only headers so far. It becomes a
-# normal (static) library once the first .cpp file is added.
-add_library(wattdb INTERFACE)
+add_library(wattdb STATIC
+  src/memtable.cpp)
 add_library(wattdb::wattdb ALIAS wattdb)
-target_include_directories(wattdb INTERFACE
+target_include_directories(wattdb PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
-target_compile_features(wattdb INTERFACE cxx_std_20)
+target_compile_features(wattdb PUBLIC cxx_std_20)
+wattdb_set_target_options(wattdb)
 
 # ---------------------------------------------------------------------------
 # Tests
