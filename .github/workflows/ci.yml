@@ -23,8 +23,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The script retries up to 3 times, because package mirrors fail now and then.
       - name: Install Ninja
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        run: bash .github/scripts/apt-install.sh ninja-build
 
       - name: Configure
         run: cmake --preset ${{ matrix.preset }} -DWATTDB_WERROR=ON
@@ -48,7 +49,7 @@ jobs:
       # and CI formatting and lint results match.
       - name: Install tools
         run: |
-          sudo apt-get update && sudo apt-get install -y ninja-build
+          bash .github/scripts/apt-install.sh ninja-build
           pipx install clang-format==23.1.5
           pipx install clang-tidy==23.1.6
 
