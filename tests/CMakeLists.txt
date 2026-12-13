@@ -15,8 +15,12 @@ FetchContent_MakeAvailable(googletest)
 include(GoogleTest)
 
 add_executable(wattdb_tests
+  crc32c_test.cpp
+  engine_test.cpp
   memtable_test.cpp
-  point_test.cpp)
+  point_test.cpp
+  wal_format_test.cpp
+  wal_test.cpp)
 target_link_libraries(wattdb_tests PRIVATE wattdb::wattdb GTest::gtest_main)
 wattdb_set_target_options(wattdb_tests)
 

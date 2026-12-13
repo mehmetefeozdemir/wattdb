@@ -25,8 +25,8 @@ class Memtable {
   // - An older point is inserted at its sorted position.
   // - A point with a timestamp that already exists replaces that point's
   //   value (last write wins).
-  // Throws std::invalid_argument if `series` is empty or the value is
-  // NaN or infinite.
+  // Throws std::invalid_argument for invalid input (see validate_write):
+  // an empty or too long series name, or a NaN or infinite value.
   void insert(std::string_view series, Point point);
 
   // Returns the points of `series` with start <= timestamp < end, sorted by

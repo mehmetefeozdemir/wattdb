@@ -1,5 +1,7 @@
 #include "wattdb/memtable.h"
 
+#include "wattdb/validation.h"
+
 #include <gtest/gtest.h>
 
 #include <algorithm>
@@ -258,6 +260,16 @@ TEST(MemtableTest, EmptySeriesNameIsRejected) {
   EXPECT_THROW(table.insert("", {.timestamp = 1, .value = 1.0}), std::invalid_argument);
   EXPECT_TRUE(table.empty());
   EXPECT_EQ(table.series_count(), 0U);
+}
+
+TEST(MemtableTest, SeriesNameLongerThanTheLimitIsRejected) {
+  Memtable table;
+  const std::string longest(kMaxSeriesNameBytes, 'x');
+  const std::string too_long(kMaxSeriesNameBytes + 1, 'x');
+
+  table.insert(longest, {.timestamp = 1, .value = 1.0});
+  EXPECT_THROW(table.insert(too_long, {.timestamp = 1, .value = 1.0}), std::invalid_argument);
+  EXPECT_EQ(table.series_count(), 1U);
 }
 
 TEST(MemtableTest, NonFiniteValuesAreRejectedAndNothingIsStored) {

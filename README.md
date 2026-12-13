@@ -21,7 +21,7 @@ Early development. What exists today:
 - [x] Build setup (CMake, GoogleTest, sanitizers, clang-tidy, CI)
 - [x] Data model: `Point` (timestamp + value)
 - [x] In-memory table (memtable) for recent points
-- [ ] Write-ahead log (WAL) for crash recovery
+- [x] Write-ahead log (WAL) for crash recovery
 - [ ] Compressed on-disk blocks (Gorilla-style timestamp and value compression)
 - [ ] Range queries with min / max / avg and downsampling
 - [ ] gRPC server and C# client SDK
@@ -37,6 +37,9 @@ Early development. What exists today:
   - A second write with the same timestamp replaces the first (last write wins).
 
 ## Building
+
+Supported platforms: **Linux and macOS only.** The storage engine uses POSIX file
+calls (`open`, `fsync`, `ftruncate`, ...), so Windows is not supported.
 
 Requirements:
 

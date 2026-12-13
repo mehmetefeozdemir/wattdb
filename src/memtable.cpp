@@ -1,8 +1,8 @@
 #include "wattdb/memtable.h"
 
 #include <algorithm>
-#include <cmath>
-#include <stdexcept>
+
+#include "wattdb/validation.h"
 
 namespace wattdb {
 namespace {
@@ -15,21 +15,10 @@ Iterator first_at_or_after(Iterator first, Iterator last, Timestamp ts) {
                           [](const Point& p, Timestamp t) { return p.timestamp < t; });
 }
 
-void validate(std::string_view series, const Point& point) {
-  if (series.empty()) {
-    throw std::invalid_argument("series name must not be empty");
-  }
-  // WHY: NaN is not equal to itself and turns any later sum or average into
-  // NaN, so one bad reading would poison min/max/avg queries.
-  if (!std::isfinite(point.value)) {
-    throw std::invalid_argument("point value must be a finite number");
-  }
-}
-
 }  // namespace
 
 void Memtable::insert(std::string_view series, Point point) {
-  validate(series, point);
+  validate_write(series, point);
 
   auto it = series_.find(series);
   if (it == series_.end()) {

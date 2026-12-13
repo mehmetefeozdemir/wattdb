@@ -60,7 +60,13 @@ endfunction()
 # Library
 # ---------------------------------------------------------------------------
 add_library(wattdb STATIC
-  src/memtable.cpp)
+  src/crc32c.cpp
+  src/engine.cpp
+  src/memtable.cpp
+  src/posix_file.cpp
+  src/validation.cpp
+  src/wal.cpp
+  src/wal_format.cpp)
 add_library(wattdb::wattdb ALIAS wattdb)
 target_include_directories(wattdb PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
