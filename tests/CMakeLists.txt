@@ -16,6 +16,7 @@ include(GoogleTest)
 
 add_executable(wattdb_tests
   crc32c_test.cpp
+  engine_batch_test.cpp
   engine_test.cpp
   memtable_test.cpp
   point_test.cpp

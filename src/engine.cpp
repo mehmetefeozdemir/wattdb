@@ -32,6 +32,15 @@ void Engine::write(std::string_view series, Point point) {
   memtable_.insert(series, point);
 }
 
+void Engine::write_batch(std::span<const SeriesPoint> points) {
+  // WHY: same order as write(): the whole batch is in the log before the
+  // memtable sees any of it.
+  writer_.append_batch(points);
+  for (const SeriesPoint& entry : points) {
+    memtable_.insert(entry.series, entry.point);
+  }
+}
+
 std::vector<Point> Engine::range(std::string_view series, Timestamp start, Timestamp end) const {
   return memtable_.range(series, start, end);
 }

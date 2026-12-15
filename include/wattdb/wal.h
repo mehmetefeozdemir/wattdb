@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 #include "wattdb/point.h"
 #include "wattdb/posix_file.h"
@@ -19,11 +21,14 @@ enum class SyncMode : std::uint8_t {
 
 // What recover() found and did.
 struct RecoveryReport {
-  std::uint64_t records_replayed = 0;
+  std::uint64_t records_replayed = 0;  // a batch counts as one record
+  std::uint64_t points_replayed = 0;
   StopReason stop_reason = StopReason::kEndOfLog;
   bool created = false;                                 // the log did not exist and was created
   std::uint64_t discarded_bytes = 0;                    // bytes removed from the end of the log
   std::optional<std::filesystem::path> discarded_copy;  // side file holding those bytes
+  bool upgraded =
+      false;  // the header said an older format version and was changed to the current one
 };
 
 // Replays the log at `path` and prepares it for appending:
@@ -32,7 +37,9 @@ struct RecoveryReport {
 // - if the log ends in a cut-off or damaged record, copies everything from that
 //   record to the end into a side file "<log name>.corrupt-<UTC milliseconds>",
 //   then shortens the log to its last valid record. Nothing is thrown away
-//   without a copy.
+//   without a copy;
+// - if the header has an older format version, changes it to kFormatVersion,
+//   so an older wattdb refuses the log instead of misreading new records.
 // Throws FormatError if the file is not a wattdb log (the file is not changed),
 // std::system_error on I/O errors.
 RecoveryReport recover(const std::filesystem::path& path, const RecordHandler& handler);
@@ -50,9 +57,18 @@ class Writer {
   // append throws std::runtime_error until the log is recovered again.
   void append(std::string_view series, Point point);
 
+  // Appends all points as one batch record with one write and, in
+  // kEveryWrite mode, one fsync. All or nothing: one invalid point throws
+  // std::invalid_argument and nothing is written. An empty batch writes
+  // nothing. I/O errors are handled as in append().
+  void append_batch(std::span<const SeriesPoint> points);
+
   [[nodiscard]] SyncMode sync_mode() const noexcept { return mode_; }
 
  private:
+  void throw_if_failed() const;
+  void write_record(const std::vector<std::byte>& record);
+
   posix::File file_;
   SyncMode mode_;
   bool failed_ = false;

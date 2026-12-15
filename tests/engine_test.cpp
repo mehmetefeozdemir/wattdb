@@ -4,16 +4,15 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#include <algorithm>
 #include <cmath>
 #include <csignal>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "child_process.h"
+#include "file_util.h"
 #include "temp_dir.h"
 #include "wattdb/wal_format.h"
 
@@ -21,39 +20,11 @@ namespace wattdb {
 namespace {
 
 namespace fs = std::filesystem;
+using testing::read_file;
+using testing::side_files;
+using testing::write_file;
 
 constexpr std::string_view kSeries = "pickering.u4.turbine.bearing_temp_c";
-
-std::vector<std::byte> read_file(const fs::path& path) {
-  std::ifstream in(path, std::ios::binary);
-  const std::vector<char> chars((std::istreambuf_iterator<char>(in)),
-                                std::istreambuf_iterator<char>());
-  std::vector<std::byte> bytes;
-  bytes.reserve(chars.size());
-  for (const char c : chars) {
-    bytes.push_back(static_cast<std::byte>(c));
-  }
-  return bytes;
-}
-
-void write_file(const fs::path& path, const std::vector<std::byte>& bytes) {
-  std::ofstream out(path, std::ios::binary | std::ios::trunc);
-  for (const std::byte b : bytes) {
-    out.put(static_cast<char>(b));
-  }
-}
-
-// Side files ("wal.log.corrupt-...") in `dir`, sorted by name.
-std::vector<fs::path> side_files(const fs::path& dir) {
-  std::vector<fs::path> found;
-  for (const auto& entry : fs::directory_iterator(dir)) {
-    if (entry.path().filename().string().starts_with("wal.log.corrupt-")) {
-      found.push_back(entry.path());
-    }
-  }
-  std::ranges::sort(found);
-  return found;
-}
 
 Point point_at(Timestamp ts) { return {.timestamp = ts, .value = static_cast<double>(ts) / 10.0}; }
 
@@ -315,19 +286,14 @@ TEST_F(EngineTest, ReplayingTheSameLogTwiceIntoOneMemtableChangesNothing) {
 // Writes points in a child process that then kills itself with SIGKILL (no
 // destructors, no clean shutdown), and returns how the child ended.
 int write_then_kill_child(const fs::path& dir, wal::SyncMode mode, int count) {
-  const pid_t pid = ::fork();
-  if (pid == 0) {
-    // Child process.
+  return testing::run_in_child([&] {
     Engine engine(dir, {.sync_mode = mode});
     for (int i = 1; i <= count; ++i) {
       engine.write(kSeries, point_at(i));
     }
     ::kill(::getpid(), SIGKILL);
-    ::_exit(1);  // not reached
-  }
-  int status = 0;
-  ::waitpid(pid, &status, 0);
-  return status;
+    return 1;  // not reached
+  });
 }
 
 TEST_F(EngineTest, ConfirmedWritesSurviveAProcessCrash) {

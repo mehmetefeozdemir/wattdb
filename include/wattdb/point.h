@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string_view>
 
 namespace wattdb {
 
@@ -17,6 +18,14 @@ struct Point {
   // WHY: defaulted comparison compares both members, in order. Tests use it
   // to check whole points at once.
   friend bool operator==(const Point&, const Point&) = default;
+};
+
+// A point together with the series it belongs to: one entry of a batch write.
+// `series` is a view, so the string it points to must stay alive until the
+// batch has been written.
+struct SeriesPoint {
+  std::string_view series;
+  Point point;
 };
 
 }  // namespace wattdb

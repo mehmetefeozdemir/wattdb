@@ -79,6 +79,7 @@ RecoveryReport recover(const std::filesystem::path& path, const RecordHandler& h
   const std::vector<std::byte> contents = posix::read_all(file);
   const ParseResult parsed = parse(contents, handler);
   report.records_replayed = parsed.records;
+  report.points_replayed = parsed.points;
   report.stop_reason = parsed.stop_reason;
 
   if (parsed.valid_bytes < contents.size()) {
@@ -90,6 +91,15 @@ RecoveryReport recover(const std::filesystem::path& path, const RecordHandler& h
     report.discarded_bytes = discarded.size();
     posix::truncate(file, parsed.valid_bytes);
     posix::sync(file);
+  }
+
+  if (parsed.format_version != 0 && parsed.format_version < kFormatVersion) {
+    // WHY: change the header before anything new is appended. An older wattdb
+    // then refuses this log with FormatError, instead of taking a batch record
+    // for damage and cutting it off. Only the 4 version bytes change, inside
+    // the first disk sector.
+    write_header(file);
+    report.upgraded = true;
   }
 
   if (parsed.valid_bytes == 0) {
@@ -105,11 +115,27 @@ Writer::Writer(const std::filesystem::path& path, SyncMode mode)
     : file_(posix::open_file(path, O_WRONLY | O_APPEND)), mode_(mode) {}
 
 void Writer::append(std::string_view series, Point point) {
+  throw_if_failed();
+  // Invalid input throws here, before anything is written.
+  write_record(encode_point_record(series, point));
+}
+
+void Writer::append_batch(std::span<const SeriesPoint> points) {
+  throw_if_failed();
+  if (points.empty()) {
+    return;
+  }
+  // Invalid input (any point) throws here, before anything is written.
+  write_record(encode_batch_record(points));
+}
+
+void Writer::throw_if_failed() const {
   if (failed_) {
     throw std::runtime_error("write-ahead log stopped after an I/O error; reopen to recover");
   }
-  // Invalid input throws here, before anything is written.
-  const std::vector<std::byte> record = encode_point_record(series, point);
+}
+
+void Writer::write_record(const std::vector<std::byte>& record) {
   try {
     posix::write_all(file_, record);
     if (mode_ == SyncMode::kEveryWrite) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <span>
 #include <string_view>
 #include <vector>
 
@@ -36,6 +37,14 @@ class Engine {
   // Throws std::system_error on an I/O error; the memtable is not changed,
   // and every later write fails until the engine is opened again.
   void write(std::string_view series, Point point);
+
+  // Stores many points as one batch: one log record and, in kEveryWrite mode,
+  // one fsync. Same result as calling write() for each point in order.
+  // All or nothing: if any point is invalid, std::invalid_argument is thrown
+  // (naming the point's index) and nothing is stored. After a crash, the
+  // batch is either fully replayed or not at all. An empty batch does nothing.
+  // Throws std::system_error on an I/O error, as write() does.
+  void write_batch(std::span<const SeriesPoint> points);
 
   // Points of `series` with start <= timestamp < end, sorted by timestamp.
   [[nodiscard]] std::vector<Point> range(std::string_view series, Timestamp start,
