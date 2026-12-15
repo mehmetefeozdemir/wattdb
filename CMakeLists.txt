@@ -9,6 +9,7 @@ project(wattdb
 # Options
 # ---------------------------------------------------------------------------
 option(WATTDB_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
+option(WATTDB_BUILD_BENCH "Build the benchmark program" ${PROJECT_IS_TOP_LEVEL})
 option(WATTDB_SANITIZE "Build with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(WATTDB_CLANG_TIDY "Run clang-tidy on wattdb's own sources while compiling" OFF)
 option(WATTDB_WERROR "Treat compiler warnings as errors" OFF)
@@ -80,4 +81,11 @@ wattdb_set_target_options(wattdb)
 if(WATTDB_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
+endif()
+
+# ---------------------------------------------------------------------------
+# Benchmarks (built, never run, in CI)
+# ---------------------------------------------------------------------------
+if(WATTDB_BUILD_BENCH)
+  add_subdirectory(bench)
 endif()

@@ -15,6 +15,6 @@ Checks: >
   -cppcoreguidelines-avoid-non-const-global-variables,
   -cppcoreguidelines-owning-memory
 WarningsAsErrors: '*'
-HeaderFilterRegex: '.*/(include|src|tests)/.*'
+HeaderFilterRegex: '.*/(include|src|tests|bench)/.*'
 FormatStyle: file
 ...
