@@ -1,6 +1,7 @@
 #include "wattdb/posix_file.h"
 
 #include <fcntl.h>
+#include <sys/file.h>
 #include <sys/types.h>
 #include <unistd.h>
 
@@ -153,6 +154,18 @@ void truncate(const File& file, std::uint64_t size) {
 }
 
 void sync(const File& file) { sync_fd(file.fd(), /*data_only=*/true, "sync file"); }
+
+bool try_lock_exclusive(const File& file) {
+  // NOLINTNEXTLINE(bugprone-signed-bitwise): POSIX defines the flock() flags as int bit masks
+  const int operation = LOCK_EX | LOCK_NB;
+  if (retry_on_eintr([&] { return ::flock(file.fd(), operation); }) == 0) {
+    return true;
+  }
+  if (errno == EWOULDBLOCK) {
+    return false;
+  }
+  throw_os_error(errno, "flock");
+}
 
 void sync_directory(const std::filesystem::path& dir) {
   const File directory = open_file(dir, O_RDONLY | O_DIRECTORY);

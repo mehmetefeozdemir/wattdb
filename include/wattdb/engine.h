@@ -5,6 +5,7 @@
 #include <string_view>
 #include <vector>
 
+#include "wattdb/directory_lock.h"
 #include "wattdb/memtable.h"
 #include "wattdb/point.h"
 #include "wattdb/wal.h"
@@ -19,16 +20,19 @@ struct EngineOptions {
 // the memtable. Opening an engine replays the log, so writes that were
 // confirmed before a crash are back in the memtable.
 //
-// Not thread-safe. Only one Engine may use a directory at a time.
+// Not thread-safe. Only one Engine can use a directory at a time: a second
+// Engine on the same directory (in this or another process) throws
+// DirectoryLockedError (see DirectoryLock).
 class Engine {
  public:
   // File name of the write-ahead log inside the data directory.
   static constexpr std::string_view kWalFileName = "wal.log";
 
-  // Opens the database in `directory`, creating the directory if needed, and
-  // replays its write-ahead log into a new memtable.
-  // Throws wal::FormatError if wal.log is not a wattdb log, std::system_error
-  // on I/O errors.
+  // Opens the database in `directory`, creating the directory if needed,
+  // locks it, and replays its write-ahead log into a new memtable.
+  // Throws DirectoryLockedError if another Engine has the directory open (the
+  // directory is not changed then), wal::FormatError if wal.log is not a
+  // wattdb log, std::system_error on I/O errors.
   explicit Engine(const std::filesystem::path& directory, EngineOptions options = {});
 
   // Stores one point. When this returns, the point is in the log (and, in
@@ -58,10 +62,12 @@ class Engine {
   [[nodiscard]] const std::filesystem::path& wal_path() const noexcept { return wal_path_; }
 
  private:
-  // WHY: members are built in the order they are declared here. memtable_
-  // must exist before recovery_ (which replays the log into it), and the log
-  // must be recovered before writer_ opens it for appending.
+  // WHY: members are built in the order they are declared here. The lock
+  // comes first, so a second Engine stops before it reads or changes the log.
+  // memtable_ must exist before recovery_ (which replays the log into it),
+  // and the log must be recovered before writer_ opens it for appending.
   std::filesystem::path wal_path_;
+  DirectoryLock lock_;
   Memtable memtable_;
   wal::RecoveryReport recovery_;
   wal::Writer writer_;

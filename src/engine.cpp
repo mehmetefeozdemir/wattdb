@@ -20,6 +20,7 @@ std::filesystem::path prepare_directory(const std::filesystem::path& directory) 
 
 Engine::Engine(const std::filesystem::path& directory, EngineOptions options)
     : wal_path_(prepare_directory(directory)),
+      lock_(directory),
       recovery_(wal::recover(wal_path_, [this](std::string_view series,
                                                Point point) { memtable_.insert(series, point); })),
       writer_(wal_path_, options.sync_mode) {}

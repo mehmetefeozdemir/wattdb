@@ -41,6 +41,10 @@ Early development. What exists today:
 Supported platforms: **Linux and macOS only.** The storage engine uses POSIX file
 calls (`open`, `fsync`, `ftruncate`, ...), so Windows is not supported.
 
+A data directory must be on a local disk. Only one engine can open a directory
+at a time; this is enforced with an `flock` lock on the file `LOCK`, which is
+not reliable on network file systems such as NFS.
+
 Requirements:
 
 - A C++20 compiler: Clang 15+ (including Apple Clang) or GCC 12+

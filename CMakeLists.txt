@@ -61,6 +61,7 @@ endfunction()
 # ---------------------------------------------------------------------------
 add_library(wattdb STATIC
   src/crc32c.cpp
+  src/directory_lock.cpp
   src/engine.cpp
   src/memtable.cpp
   src/posix_file.cpp

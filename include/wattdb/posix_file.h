@@ -52,6 +52,12 @@ void truncate(const File& file, std::uint64_t size);
 // Forces the file's data from the operating system's memory to the disk.
 void sync(const File& file);
 
+// Tries to take an exclusive flock() lock on the file without waiting.
+// Returns false if another open of the file (in this or another process)
+// already holds it. The lock is released when the file is closed or the
+// process ends.
+[[nodiscard]] bool try_lock_exclusive(const File& file);
+
 // Forces a directory's list of names to the disk, so a newly created file
 // in it still exists after a power loss.
 void sync_directory(const std::filesystem::path& dir);
